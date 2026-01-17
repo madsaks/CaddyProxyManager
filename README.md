@@ -1,38 +1,85 @@
-# Caddy Proxy Manager - CPM
+# Caddy Console
 
-## Shoutout
-Much was copied from the [original Nginx Proxy Manager](https://github.com/NginxProxyManager/nginx-proxy-manager) and implemented for Caddy. The complete basic idea therefore goes back to the repo of [jc21](https://github.com/jc21) and so the honor goes to him! So please have a look at his repo and his Nginx Proxy Manager too!
+Caddy Console is a fullstack management UI for Caddy, Proxmox inventory discovery, log streaming, and assistant chat powered by Open WebUI. The project is split into a Go backend and a React-Admin frontend with shared OpenAPI definitions.
 
-<br>
+## Project Structure
 
-## Idea
-This project tries to implement the basic idea of the Nginx Proxy Manager for Caddy and thus provide a web interface for Caddy.
+```
+/openapi.yaml
+/backend
+/frontend
+```
 
-Currently the version is completely unstable and untidy.
+## Requirements
 
-Caddy is installed normally on the system and integrates further Caddyfiles via Caddyfile. So a hotreload and caddyfiles per host is possible.
+- Go 1.21+
+- Bun 1.1+
 
+## Backend Setup
 
+```bash
+cd backend
+go mod download
+```
 
-## Current features
-- Adding hosts with multiple domains/upstreams
-- Delete hosts
+### Run the backend
 
-## Planned features
-- Login with third-party Services like Authelia, Keycloak etc.
-- Editing hosts
-- Logview
-- Manage Plugins
+```bash
+cd backend
+go run ./cmd/console
+```
 
-## FAQ
+The backend listens on `http://localhost:8080` and serves the API under `/api`.
 
-> Why don't you use the API from Caddy itself?
+### Regenerate Go server types
 
-The API of Caddy is not documented and quite complicated for a simple web interface. Many features like HSTS, HTTP/2, SSL etc. are already included in Caddy and don't need to be specially configured.
+```bash
+cd backend
+go generate ./internal/api
+```
 
-> How can I use CPM?
+## Frontend Setup
 
-You have to compile CPM yourself. The frontend is based on ReactJS with Typescript, the compiled frontend must then be added under ``backend/assets``. The backend is written in GoLang and can be easily compiled using ``go build cmd/main.go``.
+```bash
+cd frontend
+bun install
+```
 
-## Contribution
-If you want to help with the development pull requests etc. are welcome!
+### Run the frontend
+
+```bash
+cd frontend
+bun run dev
+```
+
+The frontend will proxy API requests to `http://localhost:8080`.
+
+### Build for production
+
+```bash
+cd frontend
+bun run build
+```
+
+### Serve production assets
+
+```bash
+cd frontend
+bun run serve
+```
+
+### Regenerate the TypeScript API client
+
+```bash
+cd frontend
+bun run generate:api
+```
+
+## OpenAPI
+
+The shared OpenAPI schema is in `openapi.yaml`. Both the Go server stubs and the TypeScript client are generated from this file.
+
+## Environment Variables
+
+- `FRONTEND_DIR` (backend): path to the built frontend assets (defaults to `../frontend/dist`).
+- `OPEN_WEBUI_URL` (backend): URL for Open WebUI chat forwarding.

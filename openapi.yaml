@@ -1,0 +1,314 @@
+openapi: 3.1.0
+info:
+  title: Caddy Console API
+  description: API for managing Caddy instances, Proxmox inventory, Assistant, and logs
+  version: 1.0.0
+servers:
+  - url: /api
+    description: Backend API root
+
+paths:
+  /status:
+    get:
+      summary: Get overall system status
+      tags:
+        - Status
+      responses:
+        '200':
+          description: System status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+
+  /sites:
+    get:
+      summary: List sites
+      tags:
+        - Sites
+      responses:
+        '200':
+          description: List of sites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Site'
+
+  /routes:
+    get:
+      summary: List routes
+      tags:
+        - Routes
+      responses:
+        '200':
+          description: Routes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Route'
+
+  /certs:
+    get:
+      summary: List certificates
+      tags:
+        - Certificates
+      responses:
+        '200':
+          description: Certificates list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Certificate'
+
+  /config/validate:
+    post:
+      summary: Validate a proposed Caddy config
+      tags:
+        - Config
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigPayload'
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateResult'
+
+  /config/apply:
+    post:
+      summary: Apply a Caddy config
+      tags:
+        - Config
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigApplyPayload'
+      responses:
+        '200':
+          description: Config apply result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplyResult'
+
+  /logs:
+    get:
+      summary: Query logs
+      tags:
+        - Logs
+      parameters:
+        - name: range
+          in: query
+          schema:
+            type: string
+          description: Time range for logs
+      responses:
+        '200':
+          description: Logs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LogEntry'
+
+  /logs/stream:
+    get:
+      summary: Stream logs
+      tags:
+        - Logs
+      responses:
+        '200':
+          description: Log stream (SSE or WebSocket)
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/LogEntry'
+
+  /proxmox/inventory:
+    get:
+      summary: Discover Proxmox inventory
+      tags:
+        - Proxmox
+      responses:
+        '200':
+          description: Proxmox VM/CT list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProxmoxItem'
+
+  /instances/import:
+    post:
+      summary: Import selected Proxmox instances
+      tags:
+        - Instances
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProxmoxImport'
+      responses:
+        '200':
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+
+  /assistant/chat:
+    post:
+      summary: Chat with assistant (Open WebUI backend)
+      tags:
+        - Assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRequest'
+      responses:
+        '200':
+          description: Assistant reply
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantResponse'
+
+components:
+  schemas:
+    Status:
+      type: object
+      properties:
+        uptime:
+          type: string
+        version:
+          type: string
+
+    Site:
+      type: object
+      properties:
+        id:
+          type: string
+        hosts:
+          type: array
+          items:
+            type: string
+        tlsEnabled:
+          type: boolean
+
+    Route:
+      type: object
+      properties:
+        id:
+          type: string
+        match:
+          type: object
+
+    Certificate:
+      type: object
+      properties:
+        subject:
+          type: string
+        expires:
+          type: string
+
+    LogEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        level:
+          type: string
+        message:
+          type: string
+
+    ConfigPayload:
+      type: object
+      properties:
+        mode:
+          type: string
+        content:
+          type: string
+
+    ValidateResult:
+      type: object
+      properties:
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+
+    ConfigApplyPayload:
+      allOf:
+        - $ref: '#/components/schemas/ConfigPayload'
+        - type: object
+          properties:
+            message:
+              type: string
+
+    ApplyResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        details:
+          type: string
+
+    ProxmoxItem:
+      type: object
+      properties:
+        type:
+          type: string
+        vmid:
+          type: integer
+        node:
+          type: string
+
+    ProxmoxImport:
+      type: object
+      properties:
+        selections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProxmoxItem'
+
+    ImportResult:
+      type: object
+      properties:
+        added:
+          type: integer
+        skipped:
+          type: integer
+
+    AssistantRequest:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            type: object
+
+    AssistantResponse:
+      type: object
+      properties:
+        reply:
+          type: string
