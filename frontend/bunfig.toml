@@ -1,0 +1,4 @@
+[scripts]
+dev = "bunx vite"
+build = "bunx vite build"
+serve = "bunx vite preview --host"
